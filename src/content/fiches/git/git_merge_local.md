@@ -1,6 +1,6 @@
 ---
 title: "Fusionner proprement deux branches en local"
-description: "Préparer l'arbre de travail, se placer sur la branche cible, lancer git merge, gérer fast-forward ou commit de fusion, puis vérifier et nettoyer."
+description: "Préparer l'arbre, simuler le merge avec merge-tree, fusionner deux branches locales, gérer fast-forward ou commit de fusion, puis vérifier."
 technology: git
 difficulty: debutant
 tags:
@@ -8,9 +8,10 @@ tags:
   - merge
   - branches
   - fast-forward
+  - merge-tree
   - local
 publishedAt: 2026-11-30
-updatedAt: 2026-11-30
+updatedAt: 2026-12-03
 draft: false
 ---
 
@@ -49,12 +50,38 @@ git log --oneline main..feature-login    # commits de la source absents de main
 git diff main...feature-login            # diff depuis l'ancêtre commun (trois points)
 ```
 
+## Simuler le merge (dry-run)
+
+`git merge` n'a pas de `--dry-run`. Pour voir **comment** la fusion se passerait **sans** toucher à l'index ni aux fichiers du disque, utiliser `git merge-tree` (même moteur qu'un vrai merge : contenus, renommages, etc.) :
+
+```bash
+# Cible en premier, source en second (comme si on était sur main)
+git merge-tree --write-tree main feature-login
+echo $?    # 0 = fusion propre ; 1 = conflits ; autre = erreur
+```
+
+| Résultat | Ce que vous voyez |
+| --- | --- |
+| Fusion propre | Une ligne : l'OID de l'arbre résultant ; code de sortie `0` |
+| Conflits | OID, puis infos sur les fichiers en conflit et messages du type `CONFLICT (…)`; code `1` |
+
+Pour une lecture humaine des conflits seulement :
+
+```bash
+git merge-tree --write-tree --name-only --messages main feature-login
+```
+
+`--quiet` ne garde que le code de sortie (pratique en script : « est-ce que ça mergerait sans conflit ? »).
+
+Alternative qui **modifie** l'arbre de travail, sans commit : `git merge --no-commit feature-login`, inspecter, puis `git merge --abort`. Ce n'est pas un vrai dry-run : préférer `merge-tree` pour une simulation sans effet de bord.
+
 ## Enchaînement type
 
 ```bash
 git switch main
 git log --oneline main..feature-login    # ce qui va entrer
 git diff main...feature-login            # revue du contenu avant fusion (trois points)
+git merge-tree --write-tree --name-only --messages main feature-login   # simulation
 git merge feature-login
 # tests / build du projet
 git log --oneline --graph -10
@@ -126,7 +153,8 @@ Ne poussez qu'une fois le résultat vérifié. Supprimer la branche distante de 
 
 ## À retenir
 
-- Se placer sur la **cible**, revoir avec `log` / `diff …` (trois points), puis `git merge <source>` ; arbre **propre** avant de commencer.
+- Se placer sur la **cible**, revoir avec `log` / `diff …` (trois points), simuler avec `merge-tree`, puis `git merge <source>` ; arbre **propre** avant de commencer.
+- `git merge-tree --write-tree <cible> <source>` : dry-run sans toucher au disque (`0` propre, `1` conflits).
 - *Fast-forward* = avance du pointeur ; sinon commit de fusion à deux parents.
 - `--no-ff` force un commit de merge ; `--ff-only` refuse tout sauf un avance simple.
 - Conflits : éditer, `git add`, `git commit` (ou `merge --continue`) ; `merge --abort` pour annuler.
@@ -136,4 +164,5 @@ Ne poussez qu'une fois le résultat vérifié. Supprimer la branche distante de 
 
 - [Pro Git — Basic Branching and Merging](https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging)
 - [git-merge](https://git-scm.com/docs/git-merge) (`--ff`, `--no-ff`, `--ff-only`, `--abort`, `--continue`, `--squash`)
+- [git-merge-tree](https://git-scm.com/docs/git-merge-tree) (simulation sans index ni working tree)
 - [merge-options](https://git-scm.com/docs/merge-options)
