@@ -10,7 +10,7 @@ tags:
   - git
   - terminal
 publishedAt: 2026-11-09
-updatedAt: 2026-11-23
+updatedAt: 2026-12-07
 draft: false
 quiz:
   - question: "Quelle est la différence entre git et glab ?"
@@ -154,6 +154,47 @@ Remplace `GROUPE/PROJET` par le chemin du projet sur GitLab. Pour une instance a
 | `glab issue list` | Lister les issues |
 | `glab issue view 42` | Consulter l'issue 42 |
 | `glab issue create` | Créer une issue, avec les options ou l'assistant interactif |
+| `glab issue note 42 --message "Je prends le sujet"` | Ajouter un commentaire |
+| `glab issue update 42 --label bug` | Ajouter une étiquette à l'issue |
+| `glab issue close 42` | Fermer une issue |
+| `glab issue reopen 42` | Rouvrir une issue |
+
+### Gérer les issues au quotidien
+
+Par défaut, `glab issue list` affiche les issues ouvertes du projet courant. Pour retrouver les siennes, filtrer par étiquette ou inclure aussi les issues fermées :
+
+```bash
+glab issue list --assignee=@me
+glab issue list --label bug
+glab issue list --all
+```
+
+Créer une issue directement dans le terminal, sans ouvrir l'éditeur :
+
+```bash
+glab issue create \
+  --title "Le bouton ne répond pas" \
+  --description "Étapes pour reproduire le problème et résultat observé." \
+  --label bug
+```
+
+Consulter une issue par son numéro, ajouter un commentaire, puis la fermer quand le travail est terminé :
+
+```bash
+glab issue view 42
+glab issue note 42 --message "Le correctif est prêt dans la MR !123."
+glab issue close 42
+```
+
+Pour modifier une issue existante ou la rouvrir :
+
+```bash
+glab issue update 42 --label bug,prioritaire
+glab issue update 42 --unlabel prioritaire
+glab issue reopen 42
+```
+
+Les numéros (`42` ici) sont les IID affichés par GitLab. Dans un dépôt sans remote GitLab associé, ou pour viser un autre projet, ajoute par exemple `--repo GROUPE/PROJET` à la commande. `glab issue close` et `glab issue update` modifient réellement l'issue distante.
 
 ## Merge requests
 
@@ -252,3 +293,14 @@ Pour un agent ou un script, limite les droits, évite de transmettre des secrets
 - Les commandes principales utilisent les groupes `repo`, `issue`, `mr` et `pipeline`.
 - Une merge request propose des changements à la revue et à l'intégration ; elle n'est pas un commit.
 - Les droits du compte et les règles du projet encadrent les opérations possibles.
+
+## Sources fiables
+
+- [Référence officielle `glab issue`](https://docs.gitlab.com/cli/issue/)
+- [Lister et filtrer les issues](https://docs.gitlab.com/cli/issue/list/)
+- [Créer une issue](https://docs.gitlab.com/cli/issue/create/)
+- [Consulter une issue](https://docs.gitlab.com/cli/issue/view/)
+- [Commenter une issue](https://docs.gitlab.com/cli/issue/note/)
+- [Modifier une issue](https://docs.gitlab.com/cli/issue/update/)
+- [Fermer une issue](https://docs.gitlab.com/cli/issue/close/)
+- [Rouvrir une issue](https://docs.gitlab.com/cli/issue/reopen/)
