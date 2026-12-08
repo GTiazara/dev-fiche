@@ -5,16 +5,16 @@ technology: reseau
 difficulty: debutant
 tags: [reseau, dns, hosts, windows, linux, resolution-ip]
 publishedAt: 2026-10-25
-updatedAt: 2026-10-25
+updatedAt: 2026-12-08
 draft: false
 quiz:
-  - question: À quel moment le fichier hosts intervient-il dans la résolution d'un nom de domaine ?
+  - question: Sous Windows, que se passe-t-il lorsqu'un nom recherché figure dans le fichier hosts ?
     choices:
-      - En priorité, avant toute interrogation des serveurs DNS externes
+      - Le client DNS utilise l'adresse indiquée sans interroger un serveur DNS
       - Uniquement si tous les serveurs DNS externes sont injoignables
       - Seulement lors de connexions à distance en SSH
     answer: 0
-    explanation: Le système d'exploitation consulte son fichier hosts local avant d'émettre une requête vers les serveurs DNS de votre box ou réseau.
+    explanation: Windows charge les correspondances du fichier hosts dans le cache du client DNS et ne questionne pas le serveur DNS pour ce nom.
   - question: Quel est l'emplacement du fichier hosts sous Windows ?
     choices:
       - C:\Windows\System32\drivers\etc\hosts
@@ -33,9 +33,9 @@ quiz:
 
 ## Définition
 
-Le fichier `hosts` est un fichier texte simple utilisé par le système d'exploitation pour associer manuellement des adresses IP à des noms de domaine ou d'hôtes.
+Le fichier `hosts` est un fichier texte simple qui associe manuellement des adresses IP à des noms d'hôtes. Le système peut consulter cette table locale pendant la résolution d'un nom, selon l'ordre de résolution configuré.
 
-Historiquement conçu avant l'apparition du système DNS (Domain Name System), il reste aujourd'hui le **premier mécanisme consulté** par le résolveur de votre machine : si une correspondance y est inscrite, le système utilise immédiatement l'adresse IP associée sans interroger les serveurs DNS d'Internet.
+Historiquement conçu avant l'apparition du système DNS (Domain Name System), il sert encore à définir des correspondances locales. Sur Windows, les entrées du fichier sont chargées dans le cache du client DNS et utilisées avant une requête DNS. Sous Linux, l'ordre dépend de la configuration du service de noms (notamment `/etc/nsswitch.conf`) : ne supposez donc pas que `hosts` passe toujours avant toutes les autres sources.
 
 ## Emplacements système
 
@@ -98,11 +98,9 @@ sudo nano /etc/hosts
 
 Ajoutez vos correspondances, sauvegardez (`Ctrl+O`, `Entrée`, puis `Ctrl+X`).
 
-Si votre distribution utilise `systemd-resolved`, videz le cache DNS local :
+La modification est souvent prise en compte sans action supplémentaire. Si votre système utilise `systemd-resolved` et qu'une ancienne réponse reste en cache, vous pouvez le vider :
 
 ```bash
-sudo systemd-resolve --flush-caches
-# Ou sur les versions récentes :
 sudo resolvectl flush-caches
 ```
 
@@ -125,10 +123,16 @@ sudo resolvectl flush-caches
 ## Pièges et points de vigilance
 
 - **Extension parasite `.txt` sous Windows** : si le Bloc-notes enregistre sous le nom `hosts.txt`, le système ignorera purement et simplement le fichier.
-- **DNS over HTTPS (DoH) dans le navigateur** : certains navigateurs récents (Chrome, Firefox) activent le DoH par défaut, ce qui peut contourner le résolveur de l'OS et le fichier `hosts`. Si votre redirection ne réagit pas dans le navigateur, désactivez temporairement le DNS sécurisé dans ses paramètres.
+- **Ordre de résolution** : le comportement dépend du système et de sa configuration. Sous Linux, vérifiez l'ordre `hosts` dans `/etc/nsswitch.conf` si une entrée n'est pas utilisée.
 - **Oubli après test** : pensez toujours à nettoyer ou commenter vos lignes une fois la phase de test ou de migration terminée, sous peine de ne plus joindre le vrai serveur public.
 
 ## À retenir
 
-Le fichier `hosts` est le premier maillon de la résolution de noms sur votre machine. Situé dans `C:\Windows\System32\drivers\etc\hosts` (Windows) et `/etc/hosts` (Linux), il s'édite avec les privilèges Administrateur ou root, sans aucune extension. Pensez à vider le cache DNS (`ipconfig /flushdns`) pour constater immédiatement le résultat.
+Le fichier `hosts` définit des correspondances locales entre adresses IP et noms. Son chemin est `C:\Windows\System32\drivers\etc\hosts` sous Windows et `/etc/hosts` sous Linux. Il s'édite avec les privilèges Administrateur ou root, sans extension. Sous Windows, `ipconfig /flushdns` vide le cache du client DNS ; sous Linux, ne videz un cache que si le service utilisé en maintient un.
+
+## Sources
+
+- [Microsoft Learn — DNS queries and lookups in Windows](https://learn.microsoft.com/en-us/windows-server/networking/dns/queries-lookups)
+- [Linux man-pages — hosts(5)](https://man7.org/linux/man-pages/man5/hosts.5.html)
+- [Linux man-pages — nsswitch.conf(5)](https://man7.org/linux/man-pages/man5/nsswitch.conf.5.html)
 
