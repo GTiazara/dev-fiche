@@ -5,7 +5,7 @@ technology: git
 difficulty: debutant
 tags: [git, git-hooks, pre-commit, pre-push, commit-msg, automatisation, devops, qualite-code, fullstack]
 publishedAt: 2026-10-26
-updatedAt: 2026-10-26
+updatedAt: 2026-12-15
 draft: false
 # quiz:
 #   - question: À quel moment le hook `pre-commit` est-il exécuté ?
@@ -315,6 +315,52 @@ Les fichiers du répertoire `.githooks/` peuvent ainsi être versionnés et part
 
 Cependant, chaque développeur doit activer cette configuration localement, ou le projet doit prévoir une procédure d'installation adaptée.
 
+## Partager un hook avec l'outil `pre-commit`
+
+Le paquet **pre-commit** installe et lance les hooks Git à partir d'une configuration versionnée. Il convient à plusieurs langages et peut exécuter une commande déjà disponible dans l'environnement du projet.
+
+### 1. Installer l'outil
+
+Installez `pre-commit` dans l'environnement Python utilisé par le projet :
+
+```bash
+python -m pip install pre-commit
+```
+
+### 2. Décrire le hook dans `.pre-commit-config.yaml`
+
+Créez ce fichier à la racine du dépôt. Exemple pour lancer `pytest` avec l'interpréteur de l'environnement virtuel local :
+
+```yaml
+repos:
+  - repo: local
+    hooks:
+      - id: pytest
+        name: pytest
+        entry: .venv/bin/python -m pytest -q
+        language: system
+        types: [python]
+        pass_filenames: false
+        stages: [pre-commit]
+```
+
+- `repo: local` déclare un hook dont la commande est définie dans le projet.
+- `language: system` utilise les exécutables déjà installés, ici Python et `pytest` dans `.venv`.
+- `types: [python]` déclenche le hook lorsqu'un fichier Python est concerné.
+- `pass_filenames: false` n'ajoute pas les chemins des fichiers au lancement : `pytest` exécute donc la suite de tests configurée dans le projet.
+- `stages: [pre-commit]` limite l'exécution à l'étape précédant la création d'un commit.
+
+Adaptez le chemin de l'interpréteur si l'environnement virtuel porte un autre nom ou si le dépôt est utilisé sous Windows. Les dépendances de test, dont `pytest`, doivent être installées dans l'environnement ciblé.
+
+### 3. Installer et vérifier le hook Git
+
+```bash
+pre-commit install
+pre-commit run --all-files
+```
+
+La première commande installe le hook dans le dépôt local ; la seconde lance les contrôles manuellement sur tous les fichiers concernés. Après installation, `pre-commit` s'exécute automatiquement lors des commits.
+
 ## Utiliser Husky dans un projet JavaScript
 
 **Husky** est un outil populaire qui simplifie la gestion des hooks dans les projets JavaScript et TypeScript.
@@ -480,6 +526,7 @@ Pour un développeur Full Stack, une configuration efficace consiste à utiliser
 
 - Documentation officielle Git — [Git Hooks](https://git-scm.com/docs/githooks)
 - Documentation officielle Git — [git-config](https://git-scm.com/docs/git-config)
+- Documentation officielle pre-commit — [Installation, configuration et hooks locaux](https://pre-commit.com/#quick-start)
 - Documentation officielle Husky — [Husky](https://typicode.github.io/husky/)
 - Documentation officielle Commitlint — [Commitlint](https://commitlint.js.org/)
 - Documentation officielle lint-staged — [lint-staged](https://github.com/lint-staged/lint-staged)
